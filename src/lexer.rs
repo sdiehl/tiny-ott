@@ -99,8 +99,10 @@ pub enum Token {
     Number(u64),
 
     #[regex(r"[ \t\n\r\f]+", skip)]
-    #[regex(r"--[^\n\r]*", skip, allow_greedy = true)]
     Whitespace,
+
+    #[regex(r"--[^\n\r]*", skip, allow_greedy = true)]
+    Comment,
 }
 
 impl fmt::Display for Token {
@@ -151,6 +153,7 @@ impl fmt::Display for Token {
             Self::Ident(s) => write!(f, "{s}"),
             Self::Number(n) => write!(f, "{n}"),
             Self::Whitespace => write!(f, "<whitespace>"),
+            Self::Comment => write!(f, "<comment>"),
         }
     }
 }
@@ -190,7 +193,7 @@ impl Iterator for Lexer<'_> {
             let tok = self.inner.next()?;
             let span = self.inner.span();
             return Some(match tok {
-                Ok(Token::Whitespace) => continue,
+                Ok(Token::Whitespace | Token::Comment) => continue,
                 Ok(t) => Ok((span.start, t, span.end)),
                 Err(()) => Err(LexicalError::InvalidToken(span.start)),
             });
